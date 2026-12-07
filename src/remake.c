@@ -44,6 +44,7 @@ this program.  If not, see <https://www.gnu.org/licenses/>.  */
 #include "dep.h"
 #include "filedef.h"
 #include "job.h"
+#include "tree.h"
 #include "variable.h"
 #include "warning.h"
 
@@ -484,6 +485,7 @@ update_file_1 (struct file *file, unsigned int depth)
   struct dep *du, *d, *ad;
   struct dep amake;
   int running = 0;
+  struct tree_node *tn = NULL, *tn_saved = NULL;
 
   DBF (DB_VERBOSE, _("Considering target file '%s'.\n"));
 
@@ -522,6 +524,10 @@ update_file_1 (struct file *file, unsigned int depth)
     default:
       abort ();
     }
+
+  /* Record the target for --tree.  */
+  if (tree_flag)
+    tn = tree_enter (file, &tn_saved);
 
   /* Determine whether the diagnostics will be issued should this update
      fail. */
@@ -800,6 +806,7 @@ update_file_1 (struct file *file, unsigned int depth)
     {
       set_command_state (file, cs_deps_running);
       DBF (DB_VERBOSE, _("The prerequisites of '%s' are being made.\n"));
+      tree_leave (tn, tn_saved, -1);
       return us_success;
     }
 
@@ -814,6 +821,7 @@ update_file_1 (struct file *file, unsigned int depth)
       notice_finished_file (file);
 
       DBF (DB_VERBOSE, _("Giving up on target file '%s'.\n"));
+      tree_leave (tn, tn_saved, 1);
 
       if (depth == 0 && keep_going_flag
           && !just_print_flag && !question_flag)
@@ -936,6 +944,7 @@ update_file_1 (struct file *file, unsigned int depth)
         file->secondary = 1;
 
       notice_finished_file (file);
+      tree_leave (tn, tn_saved, 0);
 
       /* Since we don't need to remake the file, convert it to use the
          VPATH filename if we found one.  hfile will be either the
@@ -966,6 +975,7 @@ update_file_1 (struct file *file, unsigned int depth)
   if (file->command_state != cs_finished)
     {
       DBF (DB_VERBOSE, _("Recipe of '%s' is being run.\n"));
+      tree_leave (tn, tn_saved, 1);
       return us_success;
     }
 
@@ -985,6 +995,7 @@ update_file_1 (struct file *file, unsigned int depth)
     }
 
   file->updated = 1;
+  tree_leave (tn, tn_saved, 1);
   return file->update_status;
 }
 
@@ -1003,6 +1014,9 @@ notice_finished_file (struct file *file)
 
   file->command_state = cs_finished;
   file->updated = 1;
+
+  if (tree_flag)
+    tree_recipe_finished (file);
 
   if (touch_flag
       /* The update status will be:
@@ -1362,10 +1376,20 @@ remake_file (struct file *file)
         file->update_status = us_success;
       else
         {
-          /* This is a dependency file we cannot remake.  Fail.  */
-          if (!rebuilding_makefiles || !file->dontcare)
-            complain (file);
-          file->update_status = us_failed;
+          /* This is a dependency file we cannot remake.  Fail, unless we
+             are only drawing the tree: then the file is probably made by
+             a recipe that the dry run did not execute, so show it.  */
+          if (tree_flag && !rebuilding_makefiles)
+            {
+              tree_missing (file);
+              file->update_status = us_success;
+            }
+          else
+            {
+              if (!rebuilding_makefiles || !file->dontcare)
+                complain (file);
+              file->update_status = us_failed;
+            }
         }
     }
   else

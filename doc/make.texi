@@ -10000,6 +10000,38 @@ recipes were done, in order to fool future invocations of
 Show tracing information for @code{make} execution.  Using @code{--trace} is
 shorthand for @code{--debug=print,why}.
 
+@item --tree
+@cindex @code{--tree}
+@itemx --tree-all
+@cindex @code{--tree-all}
+@itemx --tree-level=@var{n}
+@cindex @code{--tree-level}
+@cindex dependency tree
+Print the dependency tree of the goals instead of building them.  Each
+target that would be remade is shown below the target that needs it;
+targets that were already considered earlier are not repeated.  Recursive
+@code{make} invocations are nested below a corner-shaped node.
+
+@example
+@group
+$ make --tree
+`-- all
+    |-- ta
+    |   `-- tc
+    `-- tb
+@end group
+@end example
+
+A prerequisite that does not exist and has no rule is not an error here, as
+it is probably made by a recipe that the dry run skips; it is shown with
+@samp{(no rule)}.  @code{--tree-all} implies @code{--tree} and also shows the targets
+that are up to date, and
+@code{--tree-level=@var{n}} also implies @code{--tree} and limits the
+output to @var{n} levels.
+@code{--tree} implies @samp{-n -s -t -j1}, so no recipe is run other than
+those of sub-makes: only recipe lines that mention @code{$(MAKE)} are
+executed, a @samp{+} prefix alone does not make a line run.  The feature is based on @code{maketree} by Manhong Dai.
+
 @item -v
 @cindex @code{-v}
 @itemx --version

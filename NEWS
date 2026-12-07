@@ -140,6 +140,13 @@ https://sv.gnu.org/bugs/index.php?group=make&report_id=111&fix_release_id=110&se
 * Updates to allow building on OS/2
   Provided by KO Myung-Hun <komh78@gmail.com>
 
+* New feature: --tree, --tree-all, --tree-level=N
+  Print the dependency tree of the goals instead of building them.  Only
+  targets that would be remade are shown (--tree-all shows up-to-date ones
+  too, --tree-level limits the depth), and recursive $(MAKE) invocations are
+  nested under a corner-glyph node.  --tree implies -n -s -t -j1: no recipe
+  runs except sub-makes.  Based on 'maketree' by Manhong Dai.
+
 * New platform: GNU Make is supported on z/OS
   Thanks to Igor Todorovski <itodorov@ca.ibm.com> for the patches and testing
   assistance.

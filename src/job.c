@@ -194,6 +194,7 @@ int getloadavg (double loadavg[], int nelem);
 #include "filedef.h"
 #include "os.h"
 #include "shuffle.h"
+#include "tree.h"
 #include "variable.h"
 #include "warning.h"
 
@@ -1179,7 +1180,10 @@ start_job_command (struct child *child)
       if (*p == '@')
         flags |= COMMANDS_SILENT;
       else if (*p == '+')
-        flags |= COMMANDS_RECURSE;
+        {
+          if (!tree_flag)
+            flags |= COMMANDS_RECURSE;
+        }
       else if (*p == '-')
         child->noerror = 1;
       /* Don't skip newlines.  */
@@ -1333,7 +1337,7 @@ start_job_command (struct child *child)
     output_dump (&child->output);
 
   /* Print the command if appropriate.  */
-  if (just_print_flag || ISDB (DB_PRINT)
+  if ((just_print_flag && !tree_flag) || ISDB (DB_PRINT)
       || (NONE_SET (flags, COMMANDS_SILENT) && !run_silent))
     OS (message, 0, "%s", p);
 
@@ -1408,6 +1412,10 @@ start_job_command (struct child *child)
   if (child->environment == 0)
     child->environment = target_environment (child->file,
                                              child->file->cmds->any_recurse);
+
+  /* Tell --tree where the output of a sub-make will start.  */
+  if (tree_flag && ANY_SET (flags, COMMANDS_RECURSE))
+    tree_recipe_started (child->file);
 
 #if !MK_OS_DOS && !MK_OS_W32
 

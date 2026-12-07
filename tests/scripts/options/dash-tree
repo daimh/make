@@ -1,0 +1,91 @@
+#                                                                    -*-perl-*-
+
+$description = "Test the --tree option.\n";
+
+$details = "Check the tree, --tree-all, --tree-level and recursive makes.\n";
+
+# The test harness runs make in the C locale, so the tree is drawn in ASCII.
+
+open(MAKEFILE, "> $makefile");
+print MAKEFILE <<'EOMAKE';
+all: ta tb tc ; @:
+ta: tc ; @:
+tb: ; @:
+tc: ; @:
+sub: ; $(MAKE) -f $(firstword $(MAKEFILE_LIST)) ta
+EOMAKE
+close(MAKEFILE);
+
+# TEST 0: Nothing is run, only the tree is printed.
+&run_make_with_options($makefile, "--tree all", &get_logfile);
+$answer = "`-- all\n    +-- ta\n    |   `-- tc\n    `-- tb\n";
+&compare_output($answer, &get_logfile(1));
+
+# TEST 1: Limit the depth.
+&run_make_with_options($makefile, "--tree --tree-level=1 all", &get_logfile);
+$answer = "`-- all\n";
+&compare_output($answer, &get_logfile(1));
+
+# TEST 2: Recursive make.
+&run_make_with_options($makefile, "--tree sub", &get_logfile);
+$answer = "`-- sub\n    `-- +\n        `-- ta\n            `-- tc\n";
+&compare_output($answer, &get_logfile(1));
+
+# TEST 3: Up-to-date targets are shown with --tree-all.
+&touch('tc');
+&run_make_with_options($makefile, "--tree --tree-all tc", &get_logfile);
+$answer = "`-- tc (up to date)\n";
+&compare_output($answer, &get_logfile(1));
+unlink('tc');
+
+# TEST 4: A prerequisite with no rule (probably built by a recipe that is not
+# run) is shown instead of being an error, also in a sub-make.
+open(MAKEFILE, "> $makefile");
+print MAKEFILE <<'EOMAKE';
+top: sub fixup ; @:
+fixup: built-in.a ; @:
+sub: ; $(MAKE) -f $(firstword $(MAKEFILE_LIST)) inner
+inner: gen_tool ; @:
+EOMAKE
+close(MAKEFILE);
+
+&run_make_with_options($makefile, "--tree top", &get_logfile);
+$answer = "+-- sub\n|   `-- +\n|       `-- inner\n|           `-- gen_tool (no rule)\n`-- fixup\n    `-- built-in.a (no rule)\n";
+$answer = "`-- top\n" . join('', map { "    $_\n" } split(/\n/, $answer));
+&compare_output($answer, &get_logfile(1));
+
+# TEST 5: A '+' line is not run under --tree, only $(MAKE) lines are.
+open(MAKEFILE, "> $makefile");
+print MAKEFILE <<'EOMAKE';
+top: plus ; @:
+plus: ; +echo SHOULD NOT RUN
+EOMAKE
+close(MAKEFILE);
+
+&run_make_with_options($makefile, "--tree top", &get_logfile);
+$answer = "`-- top\n    `-- plus\n";
+&compare_output($answer, &get_logfile(1));
+
+# TEST 6: A makefile that is remade by a sub-make, so make re-executes itself,
+# must not leak descriptors and the sub-makes must still show up.
+open(MAKEFILE, "> $makefile");
+print MAKEFILE <<'EOMAKE';
+top: ; $(MAKE) -f $(firstword $(MAKEFILE_LIST)) mid
+mid: ; $(MAKE) -f $(firstword $(MAKEFILE_LIST)) leaf
+ifneq ($(MAKECMDGOALS),mkgen)
+-include gen.mk
+endif
+gen.mk: ; $(MAKE) -f $(firstword $(MAKEFILE_LIST)) mkgen
+mkgen: ; echo X=1 > gen.mk
+leaf: dep ; @:
+dep: ; @:
+EOMAKE
+close(MAKEFILE);
+
+unlink('gen.mk');
+&run_make_with_options($makefile, "--tree top", &get_logfile);
+$answer = "`-- top\n    `-- +\n        `-- mid\n            `-- +\n                `-- leaf\n                    `-- dep\n";
+&compare_output($answer, &get_logfile(1));
+unlink('gen.mk');
+
+1;

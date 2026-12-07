@@ -25,6 +25,7 @@ struct commands;
 struct dep;
 struct variable;
 struct variable_set_list;
+struct tree_node;
 
 struct file
   {
@@ -55,6 +56,8 @@ struct file
     /* Immediate dependent that caused this target to be remade,
        or nil if there isn't one.  */
     struct file *parent;
+
+    struct tree_node *tree_node; /* Node in the --tree output, if any.  */
 
     /* For a double-colon entry, this is the first double-colon entry for
        the same file.  Otherwise this is null.  */

@@ -309,6 +309,19 @@ future invocations of
 Information about the disposition of each target is printed (why the target is
 being rebuilt and what commands are run to rebuild it).
 .TP 0.5i
+.B \-\-tree
+Print the dependency tree of the goals instead of building them.  Only
+targets that need to be remade are shown; recursive makes are nested below a
+\fB\(u2510\fR node.  Implies \fB\-n \-s \-t \-j1\fR; only recipe lines that mention
+\fB$(MAKE)\fR are executed, a \fB+\fR prefix alone does not run a line.  Missing prerequisites
+that have no rule are shown as \fB(no rule)\fR instead of being an error.
+.TP 0.5i
+.B \-\-tree\-all
+Like \fB\-\-tree\fR, but also show targets that are up to date.
+.TP 0.5i
+\fB\-\-tree\-level\fR=\fIN\fR
+Like \fB\-\-tree\fR, but show at most \fIN\fR levels.
+.TP 0.5i
 \fB\-v\fR, \fB\-\-version\fR
 Print the version of the
 .B make

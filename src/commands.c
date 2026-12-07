@@ -27,6 +27,7 @@ this program.  If not, see <https://www.gnu.org/licenses/>.  */
 #include "filedef.h"
 #include "job.h"
 #include "os.h"
+#include "tree.h"
 #include "variable.h"
 
 #if MK_OS_VMS
@@ -412,7 +413,9 @@ chop_commands (struct commands *cmds)
         switch (*(p++))
           {
           case '+':
-            flags |= COMMANDS_RECURSE;
+            /* Under --tree only a reference to $(MAKE) makes a line run.  */
+            if (!tree_flag)
+              flags |= COMMANDS_RECURSE;
             break;
           case '@':
             flags |= COMMANDS_SILENT;

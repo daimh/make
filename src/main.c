@@ -91,6 +91,7 @@ double atof ();
 #include "os.h"
 #include "rule.h"
 #include "shuffle.h"
+#include "tree.h"
 #include "variable.h"
 #include "warning.h"
 
@@ -398,6 +399,13 @@ static const char *const usage[] =
     N_("\
   --trace                     Print tracing information.\n"),
     N_("\
+  --tree                      Print the dependency tree of the goals.  Implies\n\
+                              -n -s -t -j1 and runs no recipe but sub-makes.\n"),
+    N_("\
+  --tree-all                  Like --tree, but also show up-to-date targets.\n"),
+    N_("\
+  --tree-level=N              Like --tree, but show at most N levels.\n"),
+    N_("\
   -v, --version               Print the version number of make and exit.\n"),
     N_("\
   -w, --print-directory       Print the current directory.\n"),
@@ -515,6 +523,9 @@ static struct command_switch switches[] =
     { CHAR_MAX+12, string, &jobserver_style, 1, 0, 0, 0, 0, 0, "jobserver-style", 0 },
     { WARN_OPT, strlist, &warn_flags, 1, 1, 0, 0, "warn", NULL, "warn", NULL },
     { CHAR_MAX+14, flag, &print_targets_flag, 1, 1, 0, 0, 0, 0, "print-targets", 0 },
+    { CHAR_MAX+15, flag, &tree_flag, 1, 1, 1, 0, 0, 0, "tree", 0 },
+    { CHAR_MAX+16, flag, &tree_all_flag, 0, 0, 0, 0, 0, 0, "tree-all", 0 },
+    { CHAR_MAX+17, string, &tree_level_option, 0, 0, 0, 0, 0, 0, "tree-level", 0 },
     { 0, 0, NULL, 0, 0, 0, 0, NULL, NULL, NULL, NULL }
   };
 
@@ -1626,6 +1637,22 @@ main (int argc, char **argv, char **envp)
       arg_job_slots = env_slots;
   }
 
+  /* --tree-all and --tree-level imply --tree.  */
+  if (tree_all_flag || tree_level_option)
+    tree_flag = 1;
+
+  /* --tree only observes: don't run recipes, and keep the output clean.
+     Sub-makes get the same settings through MAKEFLAGS.  */
+  if (tree_flag)
+    {
+      just_print_flag = 1;
+      touch_flag = 1;
+      silent_flag = 1;
+      arg_job_slots = argv_slots = 1;
+      free (jobserver_auth);
+      jobserver_auth = NULL;
+    }
+
   if (print_usage_flag)
     print_usage (0);
 
@@ -2031,6 +2058,9 @@ main (int argc, char **argv, char **envp)
   /* Set up the MAKEFLAGS and MFLAGS variables for makefiles to see.
      Initialize it to be exported but allow the makefile to reset it.  */
   define_makeflags (0)->export = v_export;
+
+  /* Prepare for collecting the dependency tree.  */
+  tree_init ();
 
   /* Define the default variables.  */
   define_default_variables ();
@@ -2706,6 +2736,9 @@ main (int argc, char **argv, char **envp)
             }
 
           ++restarts;
+
+          /* The new instance starts from scratch.  */
+          tree_release ();
 
           if (ISDB (DB_BASIC))
             {
@@ -3854,6 +3887,9 @@ die (int status)
       err = (status != 0);
       while (job_slots_used > 0)
         reap_children (1, err);
+
+      /* Print the dependency tree, or give it to the parent make.  */
+      tree_finish (status);
 
       /* Let the remote job module clean up its state.  */
       remote_cleanup ();

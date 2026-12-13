@@ -1394,7 +1394,7 @@ remake_file (struct file *file)
     }
   else
     {
-      chop_commands (file->cmds);
+      chop_commands (file);
 
       /* The normal case: start some commands.  */
       if (!touch_flag || file->cmds->any_recurse)

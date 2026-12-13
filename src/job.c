@@ -1241,7 +1241,7 @@ start_job_command (struct child *child)
        still includes the newlines.  So detect newlines and set 'end' (which
        is used for child->command_ptr) instead of (re-)writing
        construct_command_argv */
-    if (!one_shell)
+    if (NONE_SET (flags, COMMANDS_ONESHELL))
       {
         char *s = p;
         int instring = 0;
@@ -1660,7 +1660,7 @@ start_waiting_job (struct child *c)
 void
 new_job (struct file *file)
 {
-  struct commands *cmds = file->cmds;
+  struct commands *cmds;
   struct child *c;
   char **lines;
   unsigned int i;
@@ -1673,7 +1673,8 @@ new_job (struct file *file)
   reap_children (0, 0);
 
   /* Chop the commands up into lines if they aren't already.  */
-  chop_commands (cmds);
+  chop_commands (file);
+  cmds = file->cmds;
 
   /* Start the command sequence, record it in a new
      'struct child', and add that to the chain.  */
@@ -3000,7 +3001,7 @@ construct_command_argv_internal (char *line, char **restp, const char *shell,
       else if (strchr (sh_chars, *p) != 0)
         /* Not inside a string, but it's a special char.  */
         goto slow;
-      else if (one_shell && *p == '\n')
+      else if (ANY_SET (flags, COMMANDS_ONESHELL) && *p == '\n')
         /* In .ONESHELL mode \n is a separator like ; or && */
         goto slow;
 #if MK_OS_DOS
@@ -3231,7 +3232,7 @@ construct_command_argv_internal (char *line, char **restp, const char *shell,
         recipe string at a single shell and trust that the user
         has configured the shell and shell flags, and formatted
         the string, appropriately. */
-    if (one_shell)
+    if (ANY_SET (flags, COMMANDS_ONESHELL))
       {
         /* If the shell is Bourne compatible, we must remove and ignore
            interior special chars [@+-] because they're meaningless to

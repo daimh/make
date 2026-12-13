@@ -894,6 +894,19 @@ snap_deps (void)
             f2->command_flags |= COMMANDS_SILENT;
     }
 
+#if !MK_OS_DOS && !MK_OS_OS2
+  f = lookup_file (".ONESHELL");
+  if (f != 0 && f->is_target)
+    {
+      if (f->deps == 0)
+        one_shell = 1;
+      else
+        for (d = f->deps; d != 0; d = d->next)
+          for (f2 = d->file; f2 != 0; f2 = f2->prev)
+            f2->command_flags |= COMMANDS_ONESHELL;
+    }
+#endif
+
   f = lookup_file (".NOTPARALLEL");
   if (f != 0 && f->is_target)
     {

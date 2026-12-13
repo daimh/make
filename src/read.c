@@ -1933,11 +1933,9 @@ check_specials (struct nameseq *files, int set_default)
         }
 
 #if !MK_OS_DOS && !MK_OS_OS2
-      if (!one_shell && streq (nm, ".ONESHELL"))
-        {
-          one_shell = 1;
-          continue;
-        }
+      if (streq (nm, ".ONESHELL"))
+        /* The prerequisites are not known yet: snap_deps() handles it.  */
+        continue;
 #endif
 
       /* Determine if this target should be made default.  */

@@ -3240,8 +3240,9 @@ Disable, , Disabling Parallel Execution}.
 
 If @code{.ONESHELL} is mentioned as a target, then when a target is
 built all lines of the recipe will be given to a single invocation of
-the shell rather than each line being invoked separately.
-@xref{Execution, ,Recipe Execution}.
+the shell rather than each line being invoked separately.  If
+@code{.ONESHELL} has prerequisites, only those targets are run this
+way.  @xref{Execution, ,Recipe Execution}.
 
 @findex .POSIX
 @item .POSIX
@@ -4176,8 +4177,9 @@ your recipe command (for example perhaps you are using a very
 different interpreter as your @code{SHELL}).  If the @code{.ONESHELL}
 special target appears anywhere in the makefile then @emph{all}
 recipe lines for each target will be provided to a single invocation
-of the shell.  Newlines between recipe lines will be preserved.  For
-example:
+of the shell.  If @code{.ONESHELL} lists prerequisites, only the
+recipes of those targets are affected; other targets are run as usual.
+Newlines between recipe lines will be preserved.  For example:
 
 @example
 .ONESHELL:

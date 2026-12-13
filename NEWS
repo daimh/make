@@ -93,6 +93,11 @@ https://sv.gnu.org/bugs/index.php?group=make&report_id=111&fix_release_id=111&se
   defined in the makefiles, one per line, then exit with success.  No recipes
   are invoked and no makefiles are re-built.
 
+* New feature: Target-specific .ONESHELL
+  If .ONESHELL has prerequisites (like .PHONY) then only those targets have
+  their recipes run in a single shell.  With no prerequisites it still
+  applies to all targets.
+
 * Warnings for detecting circular dependencies are controllable via warning
   reporting, with the name "circular-dep".
 

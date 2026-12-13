@@ -135,5 +135,18 @@ all:; @print "it works: $$foo\n"
 !, '', 'it works: bar');
 }
 
+# Target-specific .ONESHELL: only the listed targets run in one shell.
+run_make_test(q{
+.ONESHELL: one both
+all: one two both
+one:
+	@cd /; echo one $$PWD
+	echo again $$PWD
+two:
+	@cd /; echo two $$PWD
+	@test "$$PWD" != / && echo separate
+both two2: ; @cd /; echo $@ $$PWD
+}, '-s', "one /\nagain /\ntwo /\nseparate\nboth /");
+
 # This tells the test driver that the perl test script executed properly.
 1;

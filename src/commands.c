@@ -324,19 +324,43 @@ set_file_variables (struct file *file, const char *stem)
    Also set the 'lines_flags' and 'any_recurse' members.  */
 
 void
-chop_commands (struct commands *cmds)
+chop_commands (struct file *file)
 {
+  struct commands *cmds = file->cmds;
   unsigned short nlines;
   unsigned short i;
   char **lines;
+  int oneshell;
 
-  /* If we don't have any commands, or we already parsed them, never mind.  */
-  if (!cmds || cmds->command_lines != NULL)
+  if (!cmds)
     return;
+
+  /* The recipe runs in one shell if .ONESHELL is global or if it was given
+     as a special target with this file as a prerequisite.  */
+  oneshell = one_shell || ANY_SET (file->command_flags, COMMANDS_ONESHELL);
+
+  if (cmds->command_lines != NULL)
+    {
+      /* Already parsed in the right mode: never mind.  */
+      if (cmds->one_shell == oneshell)
+        return;
+
+      /* The commands are shared with a file that wants the other mode.
+         Give this file a private copy of them.  */
+      cmds = xmalloc (sizeof (struct commands));
+      *cmds = *file->cmds;
+      cmds->command_lines = NULL;
+      cmds->lines_flags = NULL;
+      cmds->ncommand_lines = 0;
+      cmds->any_recurse = 0;
+      file->cmds = cmds;
+    }
+
+  cmds->one_shell = oneshell;
 
   /* Chop CMDS->commands up into lines in CMDS->command_lines.  */
 
-  if (one_shell)
+  if (oneshell)
     {
       size_t l = strlen (cmds->commands);
 
@@ -406,7 +430,7 @@ chop_commands (struct commands *cmds)
 
   for (i = 0; i < nlines; ++i)
     {
-      unsigned char flags = 0;
+      unsigned char flags = oneshell ? COMMANDS_ONESHELL : 0;
       const char *p = lines[i];
 
       while (ISBLANK (*p) || *p == '-' || *p == '@' || *p == '+')

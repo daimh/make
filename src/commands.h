@@ -27,12 +27,15 @@ struct commands
     char recipe_prefix;         /* Recipe prefix for this command set.  */
     unsigned int any_recurse:1; /* Nonzero if any 'lines_flags' elt has */
                                 /* the COMMANDS_RECURSE bit set.  */
+    unsigned int one_shell:1;   /* Nonzero if 'command_lines' was chopped */
+                                /* in .ONESHELL mode.  */
   };
 
 /* Bits in 'lines_flags'.  */
 #define COMMANDS_RECURSE        1 /* Recurses: + or $(MAKE).  */
 #define COMMANDS_SILENT         2 /* Silent: @.  */
 #define COMMANDS_NOERROR        4 /* No errors: -.  */
+#define COMMANDS_ONESHELL       8 /* Run the whole recipe in one shell.  */
 
 struct file;
 struct child;
@@ -41,5 +44,5 @@ void fatal_error_signal (int sig);
 void execute_file_commands (struct file *file);
 void print_commands (const struct commands *cmds);
 void delete_child_targets (struct child *child);
-void chop_commands (struct commands *cmds);
+void chop_commands (struct file *file);
 void set_file_variables (struct file *file, const char *stem);
